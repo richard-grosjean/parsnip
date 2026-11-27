@@ -1,0 +1,50 @@
+# Maintainer: richard
+# Arch + KDE Plasma (Wayland) only.
+pkgname=monocle
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Pixel-exact screenshots and hardware-encoded screen recording for KDE Plasma (Wayland)"
+arch=('x86_64')
+license=('LicenseRef-unlicensed')  # no license chosen yet
+depends=(
+  'kwin'                  # ScreenShot2 D-Bus + zkde_screencast Wayland protocol
+  'gcc-libs' 'glibc' 'dbus'
+  'gstreamer' 'gst-plugins-base-libs'
+  'gst-plugins-good'      # videocrop, mp4mux
+  'gst-plugins-bad-libs'  # h264parse/h265parse/av1parse
+  'gst-plugin-va'         # vapostproc + VA-API encoders (Quick Sync / AMD VCN)
+  'gst-plugin-pipewire'   # pipewiresrc
+  'wl-clipboard'          # wl-copy
+)
+optdepends=('spectacle: Annotate button (spectacle -E)')
+makedepends=('cargo' 'git')
+options=('!lto' '!debug')
+source=("$pkgname::git+file://$(cd "$startdir/../.." && pwd)")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$pkgname"
+  printf '%s.r%s.%s' "$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)" \
+    "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+  cargo build --frozen --release
+}
+
+package() {
+  cd "$pkgname"
+  install -Dm755 target/release/monocle "$pkgdir/usr/bin/monocle"
+  # KWin grants ScreenShot2/screencast to the binary named by this desktop file
+  sed 's|@BIN@|/usr/bin/monocle|g' data/monocle.desktop \
+    | install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/monocle.desktop"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/monocle/README.md"
+}
