@@ -182,6 +182,7 @@ pub enum SurfKind {
     Main(usize),
     Label(usize),
     Bar(usize),
+    Menu(usize),
     Deco,
 }
 

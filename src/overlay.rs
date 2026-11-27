@@ -65,6 +65,10 @@ enum Btn {
     Codec,
     Quality,
     Scale,
+    Cursor,
+    Cfr,
+    /// opens the settings row
+    More,
     Close,
 }
 
@@ -108,6 +112,7 @@ struct View {
     borders: [Sub; 4],
     label: Panel,
     bar: Panel,
+    menu: Panel,
 }
 
 pub struct Ui {
@@ -127,6 +132,7 @@ pub struct Ui {
     sel: Option<RectF>,
     drag: Drag,
     hover: Option<Btn>,
+    menu_open: bool,
     shift: bool,
     ctrl: bool,
     last_click: Option<Instant>,
@@ -161,7 +167,8 @@ pub fn run(app: &mut App, queue: &mut EventQueue<App>, mode: Mode, cfg: Config, 
         let panel = |k, input| Panel { sub: app.sub(&surf, k, input), bufs: Vec::new(), key: String::new(), rect: None, buttons: Vec::new() };
         let label = panel(SurfKind::Label(i), false);
         let bar = panel(SurfKind::Bar(i), true);
-        views.push(View { out: i, surf, layer, vp, frac, scale: o.scale(), size: (0, 0), configured: false, bg, dims, borders, label, bar });
+        let menu = panel(SurfKind::Menu(i), true);
+        views.push(View { out: i, surf, layer, vp, frac, scale: o.scale(), size: (0, 0), configured: false, bg, dims, borders, label, bar, menu });
     }
     let (pointer, keyboard) = match &app.seat {
         Some(seat) => (Some(seat.get_pointer(&qh, ())), Some(seat.get_keyboard(&qh, ()))),
@@ -184,6 +191,7 @@ pub fn run(app: &mut App, queue: &mut EventQueue<App>, mode: Mode, cfg: Config, 
         sel: None,
         drag: Drag::None,
         hover: None,
+        menu_open: false,
         shift: false,
         ctrl: false,
         last_click: None,
@@ -257,6 +265,7 @@ fn teardown(app: &mut App, ui: &Ui) {
         }
         v.label.sub.destroy();
         v.bar.sub.destroy();
+        v.menu.sub.destroy();
         if let Some(f) = &v.frac {
             f.destroy();
         }
@@ -293,6 +302,10 @@ impl App {
             }
             SurfKind::Label(i) => {
                 let r = ui.views[i].label.rect?;
+                (i, r[0] as f64, r[1] as f64)
+            }
+            SurfKind::Menu(i) => {
+                let r = ui.views[i].menu.rect?;
                 (i, r[0] as f64, r[1] as f64)
             }
             SurfKind::Deco => return None,
@@ -425,10 +438,17 @@ fn render_views(app: &App, ui: &mut Ui) {
     items.push(Item::Sep);
     items.push(Item::B(Btn::Fps, format!("{} fps", ui.cfg.fps)));
     items.push(Item::B(Btn::Codec, ui.cfg.codec.label().into()));
-    items.push(Item::B(Btn::Quality, ui.cfg.quality.label().into()));
-    items.push(Item::B(Btn::Scale, format!("{}%", ui.cfg.video_scale)));
+    items.push(Item::B(Btn::More, "•••".into()));
     items.push(Item::Sep);
     items.push(Item::B(Btn::Close, "×".into()));
+    // rarely changed settings live behind •••
+    let on = |b: bool| if b { "on" } else { "off" };
+    let menu_items = [
+        Item::B(Btn::Quality, format!("Quality: {}", ui.cfg.quality.label())),
+        Item::B(Btn::Scale, format!("Resolution: {}%", ui.cfg.video_scale)),
+        Item::B(Btn::Cursor, format!("Cursor: {}", on(ui.cfg.record_cursor))),
+        Item::B(Btn::Cfr, format!("Constant fps: {}", on(ui.cfg.cfr))),
+    ];
     let primary = if ui.mode == Mode::Record { Btn::Record } else { Btn::Save };
 
     for vi in 0..ui.views.len() {
@@ -510,10 +530,22 @@ fn render_views(app: &App, ui: &mut Ui) {
                     }
                 }
                 let x = (cx - bw / 2).clamp(8, (w - bw - 8).max(8));
-                draw_panel(app, text, &mut v.bar, v.scale, &items, ui.hover, Some(primary), 13.0, 34, 11.0, [x, y.clamp(0, (h - bh).max(0))]);
+                let y = y.clamp(0, (h - bh).max(0));
+                let hl = if ui.menu_open { Some(Btn::More) } else { ui.hover };
+                draw_panel(app, text, &mut v.bar, v.scale, &items, hl.or(ui.hover), Some(primary), 13.0, 34, 11.0, [x, y]);
+                if ui.menu_open {
+                    // settings row on the side of the toolbar away from the selection
+                    let (mw, mh) = measure(text, &menu_items, 13.0, 34, 11.0);
+                    let my = if y >= y1 { y + bh + 6 } else { y - mh - 6 };
+                    let mx = (cx - mw / 2).clamp(8, (w - mw - 8).max(8));
+                    draw_panel(app, text, &mut v.menu, v.scale, &menu_items, ui.hover, None, 13.0, 34, 11.0, [mx, my.clamp(0, (h - mh).max(0))]);
+                } else {
+                    hide_panel(&mut v.menu);
+                }
             }
         } else {
             hide_panel(&mut v.bar);
+            hide_panel(&mut v.menu);
         }
         v.surf.commit();
     }
@@ -638,7 +670,7 @@ fn draw_panel(
 fn update_cursor(app: &mut App, ui: &mut Ui) {
     let Some((kind, x, y)) = ui.ptr else { return };
     let shape = match (&ui.drag, kind) {
-        (_, SurfKind::Bar(_)) => Shape::Pointer,
+        (_, SurfKind::Bar(_) | SurfKind::Menu(_)) => Shape::Pointer,
         (Drag::Move { .. }, _) => Shape::Grabbing,
         (Drag::Resize { edges, .. }, _) => edge_shape(*edges),
         (Drag::New { .. }, _) => Shape::Crosshair,
@@ -667,14 +699,23 @@ fn update_cursor(app: &mut App, ui: &mut Ui) {
 
 // ---------- input ----------
 
+/// Some(button under pointer) when the pointer is on the toolbar or settings row.
+fn panel_hit(ui: &Ui, kind: SurfKind, x: f64, y: f64) -> Option<Option<Btn>> {
+    let p = match kind {
+        SurfKind::Bar(i) => &ui.views[i].bar,
+        SurfKind::Menu(i) => &ui.views[i].menu,
+        _ => return None,
+    };
+    Some(p.buttons.iter().find(|(_, r)| r.contains(x, y)).map(|(b, _)| *b))
+}
+
 impl App {
     fn on_press(&mut self, ui: &mut Ui, button: u32) {
         let Some((kind, x, y)) = ui.ptr else { return };
-        if let SurfKind::Bar(vi) = kind {
+        if let Some(hit) = panel_hit(ui, kind, x, y) {
             if button != 0x110 {
                 return;
             }
-            let hit = ui.views[vi].bar.buttons.iter().find(|(_, r)| r.contains(x, y)).map(|(b, _)| *b);
             if let (Some(b), Some(sel)) = (hit, ui.sel) {
                 match b {
                     Btn::Copy => ui.outcome = Some(Outcome::Copy(sel)),
@@ -686,11 +727,14 @@ impl App {
                     Btn::Codec => ui.cfg.cycle_codec(),
                     Btn::Quality => ui.cfg.cycle_quality(),
                     Btn::Scale => ui.cfg.cycle_scale(),
+                    Btn::Cursor => ui.cfg.record_cursor = !ui.cfg.record_cursor,
+                    Btn::Cfr => ui.cfg.cfr = !ui.cfg.cfr,
+                    Btn::More => ui.menu_open = !ui.menu_open,
                 }
-                if matches!(b, Btn::Fps | Btn::Codec | Btn::Quality | Btn::Scale) {
+                if !matches!(b, Btn::Copy | Btn::Save | Btn::Edit | Btn::Record | Btn::Close | Btn::More) {
                     ui.cfg_dirty = true;
-                    ui.dirty = true;
                 }
+                ui.dirty = true;
             }
             return;
         }
@@ -705,6 +749,7 @@ impl App {
                 ui.dirty = true;
             }
             0x110 => {
+                ui.menu_open = false;
                 ui.drag = match ui.sel {
                     Some(s) => match edges_at(s, gx, gy, 8.0) {
                         0 if s.contains(gx, gy) => Drag::Move { px: gx, py: gy, start: s, moved: false },
@@ -721,8 +766,7 @@ impl App {
 
     fn on_motion(&mut self, ui: &mut Ui) {
         let Some((kind, x, y)) = ui.ptr else { return };
-        if let SurfKind::Bar(vi) = kind {
-            let hit = ui.views[vi].bar.buttons.iter().find(|(_, r)| r.contains(x, y)).map(|(b, _)| *b);
+        if let Some(hit) = panel_hit(ui, kind, x, y) {
             if hit != ui.hover {
                 ui.hover = hit;
                 ui.dirty = true;

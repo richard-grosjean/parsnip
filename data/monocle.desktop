@@ -10,34 +10,30 @@ NoDisplay=false
 Categories=Utility;Graphics;
 X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2
 X-KDE-Wayland-Interfaces=zkde_screencast_unstable_v1
+# region overlay (has Copy / Save / Annotate / Record)
+X-KDE-Shortcuts=Print,Meta+Shift+S
 Actions=Region;Screen;Window;Full;Record;RecordScreen;
 
 [Desktop Action Region]
 Name=Capture Rectangular Region
 Exec=@BIN@ region
-X-KDE-Shortcuts=
 
 [Desktop Action Screen]
 Name=Capture Current Monitor
 Exec=@BIN@ screen
-X-KDE-Shortcuts=
 
 [Desktop Action Window]
 Name=Capture Active Window
 Exec=@BIN@ window
-X-KDE-Shortcuts=
 
 [Desktop Action Full]
 Name=Capture Entire Desktop
 Exec=@BIN@ full
-X-KDE-Shortcuts=
 
 [Desktop Action Record]
 Name=Record Region (toggle)
 Exec=@BIN@ record
-X-KDE-Shortcuts=
 
 [Desktop Action RecordScreen]
 Name=Record Current Monitor (toggle)
 Exec=@BIN@ record-screen
-X-KDE-Shortcuts=

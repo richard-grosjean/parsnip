@@ -46,5 +46,8 @@ package() {
   # KWin grants ScreenShot2/screencast to the binary named by this desktop file
   sed 's|@BIN@|/usr/bin/monocle|g' data/monocle.desktop \
     | install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/monocle.desktop"
+  # lets kglobalaccel pick up the default shortcuts (Print, Meta+Shift+S)
+  install -dm755 "$pkgdir/usr/share/kglobalaccel"
+  ln -s /usr/share/applications/monocle.desktop "$pkgdir/usr/share/kglobalaccel/monocle.desktop"
   install -Dm644 README.md "$pkgdir/usr/share/doc/monocle/README.md"
 }

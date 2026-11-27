@@ -65,8 +65,11 @@ Overlay keys: `Enter` save+copy · `Ctrl+C` copy · `Ctrl+S` save · `Ctrl+E` an
 resize · right click clears / cancels · `Esc` cancels. Double-click inside the
 selection accepts.
 
-Toolbar chips cycle recording fps (60 default, 120, 30), codec, quality (low/medium/high/max, VA ICQ
-quality factor 30/25/21/16) and resolution (100/75/50/33 % of native). They persist in
+Default shortcuts: **Print** and **Meta+Shift+S** open the region overlay.
+
+Toolbar chips cycle recording fps (60 default, 120, 30) and codec; **•••** opens a
+settings row with quality (low/medium/high/max, VA ICQ
+quality factor 30/25/21/16) resolution (100/75/50/33 % of native), cursor and constant fps. They persist in
 `~/.config/monocle/config`, which also holds `save_dir`, `video_dir`, `save`, `copy`,
 `notify`, `record_cursor`, `shot_cursor`, `cfr`, `codec`. CLI: `--codec`, `--fps`,
 `--quality`, `--scale`.
