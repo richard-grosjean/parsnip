@@ -15,9 +15,9 @@ use kwin::{capture, Shot, Target};
 use overlay::{Mode, Outcome};
 use util::Res;
 
-const HELP: &str = "snip-kde - sharp screenshots and lean screen recording for KDE Plasma
+const HELP: &str = "Parsnip - sharp screenshots and lean screen recording for KDE Plasma
 
-usage: snip-kde [command] [options]
+usage: parsnip [command] [options]
 
 commands:
   region          select an area, then copy / save / record it (default)
@@ -40,12 +40,12 @@ options:
   --quality Q        low | medium | high | max
   --scale PCT        recording resolution in percent of native
 
-settings live in ~/.config/snip-kde/config (written on first toolbar change)";
+settings live in ~/.config/parsnip/config (written on first toolbar change)";
 
 fn main() {
     if let Err(e) = real_main() {
-        eprintln!("snip-kde: {e}");
-        util::notify_simple("snip-kde failed", &e.to_string(), &[]);
+        eprintln!("parsnip: {e}");
+        util::notify_simple("parsnip failed", &e.to_string(), &[]);
         std::process::exit(1);
     }
 }
@@ -121,7 +121,7 @@ fn real_main() -> Res<()> {
         }
         "stop" => {
             if !record::stop_running() {
-                eprintln!("snip-kde: no recording running");
+                eprintln!("parsnip: no recording running");
             }
             Ok(())
         }
@@ -183,7 +183,7 @@ fn region(cfg: Config) -> Res<()> {
         let p = util::unique_path(&cfg.save_dir, "Screenshot", "png");
         util::write_file(&p, &png)?;
         println!("{}", p.display());
-        // Spectacle's annotation editor; snip-kde stays lean and leaves drawing to it
+        // Spectacle's annotation editor; parsnip stays lean and leaves drawing to it
         std::process::Command::new("spectacle").arg("-E").arg(&p).spawn().map_err(|e| format!("cannot launch spectacle -E: {e}"))?;
         return Ok(());
     }

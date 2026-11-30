@@ -1,10 +1,10 @@
-# snip-kde
+# Parsnip
 
 Pixel-exact screenshots and hardware-encoded screen recording for KDE Plasma (Wayland).
 
 Built because Spectacle's region capture resamples the whole desktop to one scale,
 so on setups mixing 1x / 1.45x / 1.5x screens every region screenshot comes out soft.
-snip-kde captures each screen at its native resolution and shows the frozen frame 1:1.
+parsnip captures each screen at its native resolution and shows the frozen frame 1:1.
 
 ## How it stays lean
 
@@ -36,7 +36,7 @@ snip-kde captures each screen at its native resolution and shows the frozen fram
 | `hevc-scc` | `vah265enc` | Screen Content Coding (palette, intra block copy) for UI/text. Constant QP (driver limit). FFmpeg cannot decode SCC yet, so mpv/VLC/browsers fail; GStreamer players (Showtime, Clapper) decode it in hardware |
 | `av1`      | `vaav1enc`  | AV1 with screen tools (palette mode, intra block copy); smallest, plays in browsers |
 
-If the chosen encoder is missing, snip-kde falls back to hardware H.264, then software.
+If the chosen encoder is missing, parsnip falls back to hardware H.264, then software.
 
 ## Install
 
@@ -46,18 +46,18 @@ If the chosen encoder is missing, snip-kde falls back to hardware H.264, then so
 
 KWin only grants `org.kde.KWin.ScreenShot2` and `zkde_screencast_unstable_v1` to binaries
 listed in an installed `.desktop` file, so the installer writes
-`~/.local/share/applications/snip-kde.desktop` pointing at `~/.local/bin/snip-kde`.
+`~/.local/share/applications/parsnip.desktop` pointing at `~/.local/bin/parsnip`.
 Runtime needs: GStreamer with `gst-plugin-va`, `gst-plugin-pipewire`, `gst-plugins-good`,
 `gst-plugins-bad-libs`, and `wl-clipboard` for copying.
 
 ## Use
 
 ```
-snip-kde                 region: drag, click = whole screen, Enter = accept
-snip-kde screen|window|pick|full|output NAME
-snip-kde record          region/screen recording (run again to stop)
-snip-kde record-screen   record the active screen (run again to stop)
-snip-kde stop
+parsnip                 region: drag, click = whole screen, Enter = accept
+parsnip screen|window|pick|full|output NAME
+parsnip record          region/screen recording (run again to stop)
+parsnip record-screen   record the active screen (run again to stop)
+parsnip stop
 ```
 
 Overlay keys: `Enter` save+copy · `Ctrl+C` copy · `Ctrl+S` save · `Ctrl+E` annotate
@@ -70,7 +70,7 @@ Default shortcuts: **Print** and **Meta+Shift+S** open the region overlay.
 Toolbar chips cycle recording fps (60 default, 120, 30) and codec; **•••** opens a
 settings row with quality (low/medium/high/max, VA ICQ
 quality factor 30/25/21/16) resolution (100/75/50/33 % of native), cursor and constant fps. They persist in
-`~/.config/snip-kde/config`, which also holds `save_dir`, `video_dir`, `save`, `copy`,
+`~/.config/parsnip/config`, which also holds `save_dir`, `video_dir`, `save`, `copy`,
 `notify`, `record_cursor`, `shot_cursor`, `cfr`, `codec`. CLI: `--codec`, `--fps`,
 `--quality`, `--scale`.
 

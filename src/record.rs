@@ -51,7 +51,7 @@ extern "C" fn on_signal(_: libc::c_int) {
 }
 
 pub fn pidfile() -> PathBuf {
-    util::runtime_dir().join("snip-kde-record.pid")
+    util::runtime_dir().join("parsnip-record.pid")
 }
 
 /// If a recording is running, ask it to stop. Returns true if one was found.
@@ -59,7 +59,7 @@ pub fn stop_running() -> bool {
     let Ok(s) = std::fs::read_to_string(pidfile()) else { return false };
     let Ok(pid) = s.trim().parse::<i32>() else { return false };
     let comm = std::fs::read_to_string(format!("/proc/{pid}/comm")).unwrap_or_default();
-    if comm.trim() != "snip-kde" {
+    if comm.trim() != "parsnip" {
         let _ = std::fs::remove_file(pidfile());
         return false;
     }
@@ -79,7 +79,7 @@ fn even(v: u32) -> u32 {
 
 pub fn run(app: &mut App, queue: &mut EventQueue<App>, sel: RectF, cfg: &Config) -> Res<()> {
     let screencast = app.screencast.clone().ok_or(
-        "KWin did not grant zkde_screencast. Run install.sh so KWin trusts the snip-kde binary.",
+        "KWin did not grant zkde_screencast. Run install.sh so KWin trusts the parsnip binary.",
     )?;
     gst::init()?;
 
@@ -140,7 +140,7 @@ pub fn run(app: &mut App, queue: &mut EventQueue<App>, sel: RectF, cfg: &Config)
     std::fs::create_dir_all(&cfg.video_dir)?;
     let (desc, enc_note) = pipeline_desc(node, &source, enc_w, enc_h, cfg, &path);
     if std::env::var_os("MONOCLE_DEBUG").is_some() {
-        eprintln!("snip-kde: pipeline: {desc}");
+        eprintln!("parsnip: pipeline: {desc}");
     }
     let pipeline = gst::parse::launch(&desc)?.downcast::<gst::Pipeline>().map_err(|_| "not a pipeline")?;
     let bus = pipeline.bus().unwrap();
@@ -290,7 +290,7 @@ fn pipeline_desc(node: u32, source: &Source, w: u32, h: u32, cfg: &Config, path:
     let fps = cfg.fps;
     let qf = cfg.quality.qf();
     let mut d = format!(
-        "pipewiresrc path={node} do-timestamp=true keepalive-time={} always-copy=false client-name=snip-kde ",
+        "pipewiresrc path={node} do-timestamp=true keepalive-time={} always-copy=false client-name=parsnip ",
         if cfg.cfr { (1000 / fps).max(20) } else { 1000 }
     );
     // VFR (default): KWin only sends frames on damage; drop anything above `fps`.
@@ -400,7 +400,7 @@ impl Border {
             surf.set_input_region(Some(&r));
             r.destroy();
             let vp = app.viewporter.get_viewport(&surf, &qh, ());
-            let layer = ls.get_layer_surface(&surf, Some(&o.wl), Layer::Overlay, "snip-kde-rec".into(), &qh, usize::MAX);
+            let layer = ls.get_layer_surface(&surf, Some(&o.wl), Layer::Overlay, "parsnip-rec".into(), &qh, usize::MAX);
             layer.set_anchor(Anchor::Top | Anchor::Left);
             layer.set_exclusive_zone(-1);
             layer.set_margin(sy, 0, 0, sx);

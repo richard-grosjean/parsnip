@@ -154,7 +154,7 @@ pub fn run(app: &mut App, queue: &mut EventQueue<App>, mode: Mode, cfg: Config, 
         let surf = app.compositor.create_surface(&qh, SurfKind::Main(i));
         let vp = app.viewporter.get_viewport(&surf, &qh, ());
         let frac = app.frac.as_ref().map(|f| f.get_fractional_scale(&surf, &qh, i));
-        let layer = layer_shell.get_layer_surface(&surf, Some(&o.wl), Layer::Overlay, "snip-kde".into(), &qh, i);
+        let layer = layer_shell.get_layer_surface(&surf, Some(&o.wl), Layer::Overlay, "parsnip".into(), &qh, i);
         layer.set_anchor(Anchor::all());
         layer.set_exclusive_zone(-1);
         layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
@@ -631,7 +631,7 @@ fn draw_panel(
             match ShmBuf::new(app, dw, dh) {
                 Ok(b) => p.bufs.push(b),
                 Err(e) => {
-                    eprintln!("snip-kde: {e}");
+                    eprintln!("parsnip: {e}");
                     return;
                 }
             }

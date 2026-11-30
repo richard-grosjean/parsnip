@@ -1,4 +1,4 @@
-//! Tiny `key = value` config at ~/.config/snip-kde/config. No serde, no toml.
+//! Tiny `key = value` config at ~/.config/parsnip/config. No serde, no toml.
 
 use std::{fs, path::PathBuf};
 
@@ -138,7 +138,7 @@ fn config_home() -> PathBuf {
 }
 
 pub fn config_path() -> PathBuf {
-    config_home().join("snip-kde/config")
+    config_home().join("parsnip/config")
 }
 
 impl Default for Config {
@@ -171,8 +171,9 @@ fn parse_bool(v: &str) -> Option<bool> {
 impl Config {
     pub fn load() -> Config {
         let mut c = Config::default();
-        // fall back to the pre-rename location (~/.config/monocle/config)
+        // fall back to the pre-rename locations (snip-kde, monocle)
         let Ok(text) = fs::read_to_string(config_path())
+            .or_else(|_| fs::read_to_string(config_home().join("snip-kde/config")))
             .or_else(|_| fs::read_to_string(config_home().join("monocle/config")))
         else {
             return c;
@@ -196,7 +197,7 @@ impl Config {
                 "record_cursor" => c.record_cursor = parse_bool(v).unwrap_or(c.record_cursor),
                 "shot_cursor" => c.shot_cursor = parse_bool(v).unwrap_or(c.shot_cursor),
                 "cfr" => c.cfr = parse_bool(v).unwrap_or(c.cfr),
-                _ => eprintln!("snip-kde: unknown config key '{k}'"),
+                _ => eprintln!("parsnip: unknown config key '{k}'"),
             }
         }
         c
@@ -208,7 +209,7 @@ impl Config {
             let _ = fs::create_dir_all(d);
         }
         let text = format!(
-            "# snip-kde config\n\
+            "# parsnip config\n\
              save_dir = {}\n\
              video_dir = {}\n\
              save = {}\n\
@@ -239,7 +240,7 @@ impl Config {
             self.cfr,
         );
         if let Err(e) = fs::write(&p, text) {
-            eprintln!("snip-kde: cannot write {}: {e}", p.display());
+            eprintln!("parsnip: cannot write {}: {e}", p.display());
         }
     }
 
