@@ -237,7 +237,7 @@ pub struct ShmBuf {
 impl ShmBuf {
     pub fn new(app: &App, w: i32, h: i32) -> Res<ShmBuf> {
         let size = (w * h * 4) as usize;
-        let fd = crate::util::memfd("monocle-ui", size)?;
+        let fd = crate::util::memfd("snip-kde-ui", size)?;
         let map = unsafe { MmapMut::map_mut(fd.as_raw_fd())? };
         let pool = app.shm.create_pool(fd.as_fd(), size as i32, &app.qh, ());
         let busy = Arc::new(AtomicBool::new(false));

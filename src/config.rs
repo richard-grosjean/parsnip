@@ -1,4 +1,4 @@
-//! Tiny `key = value` config at ~/.config/monocle/config. No serde, no toml.
+//! Tiny `key = value` config at ~/.config/snip-kde/config. No serde, no toml.
 
 use std::{fs, path::PathBuf};
 
@@ -138,7 +138,7 @@ fn config_home() -> PathBuf {
 }
 
 pub fn config_path() -> PathBuf {
-    config_home().join("monocle/config")
+    config_home().join("snip-kde/config")
 }
 
 impl Default for Config {
@@ -171,7 +171,12 @@ fn parse_bool(v: &str) -> Option<bool> {
 impl Config {
     pub fn load() -> Config {
         let mut c = Config::default();
-        let Ok(text) = fs::read_to_string(config_path()) else { return c };
+        // fall back to the pre-rename location (~/.config/monocle/config)
+        let Ok(text) = fs::read_to_string(config_path())
+            .or_else(|_| fs::read_to_string(config_home().join("monocle/config")))
+        else {
+            return c;
+        };
         for line in text.lines() {
             let line = line.split('#').next().unwrap_or("").trim();
             let Some((k, v)) = line.split_once('=') else { continue };
@@ -191,7 +196,7 @@ impl Config {
                 "record_cursor" => c.record_cursor = parse_bool(v).unwrap_or(c.record_cursor),
                 "shot_cursor" => c.shot_cursor = parse_bool(v).unwrap_or(c.shot_cursor),
                 "cfr" => c.cfr = parse_bool(v).unwrap_or(c.cfr),
-                _ => eprintln!("monocle: unknown config key '{k}'"),
+                _ => eprintln!("snip-kde: unknown config key '{k}'"),
             }
         }
         c
@@ -203,7 +208,7 @@ impl Config {
             let _ = fs::create_dir_all(d);
         }
         let text = format!(
-            "# monocle config\n\
+            "# snip-kde config\n\
              save_dir = {}\n\
              video_dir = {}\n\
              save = {}\n\
@@ -234,7 +239,7 @@ impl Config {
             self.cfr,
         );
         if let Err(e) = fs::write(&p, text) {
-            eprintln!("monocle: cannot write {}: {e}", p.display());
+            eprintln!("snip-kde: cannot write {}: {e}", p.display());
         }
     }
 

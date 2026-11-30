@@ -108,7 +108,7 @@ pub fn notify(
 ) -> Res<u32> {
     let proxy = conn.with_proxy(NOTIFY_DEST, NOTIFY_PATH, Duration::from_secs(2));
     let mut hints: PropMap = HashMap::new();
-    hints.insert("desktop-entry".into(), Variant(Box::new("monocle".to_string()) as Box<dyn RefArg>));
+    hints.insert("desktop-entry".into(), Variant(Box::new("snip-kde".to_string()) as Box<dyn RefArg>));
     if !urls.is_empty() {
         hints.insert("x-kde-urls".into(), Variant(Box::new(urls.to_vec()) as Box<dyn RefArg>));
     }
@@ -116,7 +116,7 @@ pub fn notify(
     let (id,): (u32,) = proxy.method_call(
         NOTIFY_DEST,
         "Notify",
-        ("monocle", replaces, "monocle", summary, body, actions, hints, timeout_ms),
+        ("snip-kde", replaces, "snip-kde", summary, body, actions, hints, timeout_ms),
     )?;
     Ok(id)
 }

@@ -1,14 +1,13 @@
 # Maintainer: richard
 # Arch + KDE Plasma (Wayland) only.
-# Not "monocle": that name is taken on the AUR by an unrelated BGP tool, and
-# AUR helpers would "upgrade" this package to it.
-pkgname=monocle-kde
-_name=monocle
+# Formerly "monocle", renamed: that name belongs to an unrelated BGP tool on the AUR,
+# and AUR helpers "upgraded" this package to it.
+pkgname=snip-kde
 pkgver=0.1.0.r3.a8e25d7
 pkgrel=1
 pkgdesc="Pixel-exact screenshots and hardware-encoded screen recording for KDE Plasma (Wayland)"
 arch=('x86_64')
-license=('LicenseRef-unlicensed')  # no license chosen yet
+license=('MIT')
 depends=(
   'kwin'                  # ScreenShot2 D-Bus + zkde_screencast Wayland protocol
   'gcc-libs' 'glibc' 'dbus'
@@ -19,39 +18,39 @@ depends=(
   'gst-plugin-pipewire'   # pipewiresrc
   'wl-clipboard'          # wl-copy
 )
-conflicts=('monocle')  # both ship /usr/bin/monocle
 optdepends=('spectacle: Annotate button (spectacle -E)')
 makedepends=('cargo' 'git')
 options=('!lto' '!debug')
-source=("$_name::git+file://$(cd "$startdir/../.." && pwd)")
+source=("$pkgname::git+file://$(cd "$startdir/../.." && pwd)")
 sha256sums=('SKIP')
 
 pkgver() {
-  cd "$_name"
+  cd "$pkgname"
   printf '%s.r%s.%s' "$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)" \
     "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
 }
 
 prepare() {
-  cd "$_name"
+  cd "$pkgname"
   export RUSTUP_TOOLCHAIN=stable
   cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
 }
 
 build() {
-  cd "$_name"
+  cd "$pkgname"
   export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
   cargo build --frozen --release
 }
 
 package() {
-  cd "$_name"
-  install -Dm755 target/release/monocle "$pkgdir/usr/bin/monocle"
+  cd "$pkgname"
+  install -Dm755 target/release/snip-kde "$pkgdir/usr/bin/snip-kde"
   # KWin grants ScreenShot2/screencast to the binary named by this desktop file
-  sed 's|@BIN@|/usr/bin/monocle|g' data/monocle.desktop \
-    | install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/monocle.desktop"
+  sed 's|@BIN@|/usr/bin/snip-kde|g' data/snip-kde.desktop \
+    | install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/snip-kde.desktop"
   # lets kglobalaccel pick up the default shortcuts (Print, Meta+Shift+S)
   install -dm755 "$pkgdir/usr/share/kglobalaccel"
-  ln -s /usr/share/applications/monocle.desktop "$pkgdir/usr/share/kglobalaccel/monocle.desktop"
-  install -Dm644 README.md "$pkgdir/usr/share/doc/monocle/README.md"
+  ln -s /usr/share/applications/snip-kde.desktop "$pkgdir/usr/share/kglobalaccel/snip-kde.desktop"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/snip-kde/README.md"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/snip-kde/LICENSE"
 }

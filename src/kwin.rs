@@ -102,7 +102,7 @@ pub fn capture(target: Target, cursor: bool, layout: Option<Layout>) -> Res<Shot
             let _ = reader.join();
             if e.name() == Some("org.freedesktop.DBus.Error.AccessDenied") || e.message().unwrap_or("").contains("not authorized") {
                 return Err(format!(
-                    "KWin refused the screenshot: {}. Run install.sh so KWin trusts the monocle binary.",
+                    "KWin refused the screenshot: {}. Run install.sh so KWin trusts the snip-kde binary.",
                     e.message().unwrap_or("")
                 )
                 .into());
@@ -145,7 +145,7 @@ pub fn capture(target: Target, cursor: bool, layout: Option<Layout>) -> Res<Shot
         25..=27 => {
             // RGBX64 / RGBA64: 16 bit per channel, convert to BGRA8 in a new memfd
             let nstride = width * 4;
-            let nfd = memfd("monocle-shot", (nstride * height) as usize)?;
+            let nfd = memfd("snip-kde-shot", (nstride * height) as usize)?;
             let mut nmap = unsafe { MmapMut::map_mut(nfd.as_raw_fd())? };
             for y in 0..height as usize {
                 let src = &map[y * stride as usize..][..width as usize * 8];
@@ -164,7 +164,7 @@ pub fn capture(target: Target, cursor: bool, layout: Option<Layout>) -> Res<Shot
 /// Read the pixel stream with readv straight into padded rows of a pre-faulted memfd.
 fn read_rows(rd: File, l: Layout) -> Res<(OwnedFd, MmapMut, usize, Option<Layout>)> {
     let size = (l.stride * l.rows) as usize;
-    let fd = memfd("monocle-shot", size)?;
+    let fd = memfd("snip-kde-shot", size)?;
     // pre-fault while KWin is still rendering, so page faults don't slow the copy
     let mut map = unsafe { memmap2::MmapOptions::new().populate().map_mut(fd.as_raw_fd())? };
     let (row, stride) = (l.row as usize, l.stride as usize);
@@ -210,7 +210,7 @@ fn read_to_memfd(mut rd: File, hint: usize) -> Res<(OwnedFd, MmapMut, usize)> {
     // size unknown: reserve a large sparse memfd (costs nothing until written) so it
     // never has to grow and remap mid-read
     let mut cap = hint.max(256 << 20);
-    let fd = memfd("monocle-shot", cap)?;
+    let fd = memfd("snip-kde-shot", cap)?;
     let mut map = unsafe { MmapMut::map_mut(fd.as_raw_fd())? };
     let mut len = 0;
     loop {

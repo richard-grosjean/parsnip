@@ -394,23 +394,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "monocle"
-version = "0.1.0"
-dependencies = [
- "ab_glyph",
- "dbus",
- "gstreamer",
- "libc",
- "memmap2",
- "png",
- "rustix",
- "wayland-client",
- "wayland-protocols",
- "wayland-protocols-plasma",
- "wayland-protocols-wlr",
-]
-
-[[package]]
 name = "muldiv"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -585,6 +568,23 @@ name = "smallvec"
 version = "1.16.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
+
+[[package]]
+name = "snip-kde"
+version = "0.1.0"
+dependencies = [
+ "ab_glyph",
+ "dbus",
+ "gstreamer",
+ "libc",
+ "memmap2",
+ "png",
+ "rustix",
+ "wayland-client",
+ "wayland-protocols",
+ "wayland-protocols-plasma",
+ "wayland-protocols-wlr",
+]
 
 [[package]]
 name = "static_assertions"
