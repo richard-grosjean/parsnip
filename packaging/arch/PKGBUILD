@@ -1,7 +1,5 @@
 # Maintainer: richard
 # Arch + KDE Plasma (Wayland) only.
-# Formerly "monocle" (renamed: an unrelated AUR BGP tool has that name, and AUR
-# helpers "upgraded" this package to it), then briefly "snip-kde".
 pkgname=parsnip
 pkgver=0.1.0.r10.a959133
 pkgrel=1
@@ -18,8 +16,6 @@ depends=(
   'gst-plugin-pipewire'   # pipewiresrc
   'wl-clipboard'          # wl-copy
 )
-conflicts=('snip-kde')
-replaces=('snip-kde')
 optdepends=('spectacle: Annotate button (spectacle -E)')
 makedepends=('cargo' 'git')
 options=('!lto' '!debug')

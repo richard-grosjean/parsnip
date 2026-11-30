@@ -139,7 +139,7 @@ pub fn run(app: &mut App, queue: &mut EventQueue<App>, sel: RectF, cfg: &Config)
     let path = util::unique_path(&cfg.video_dir, "Screencast", "mp4");
     std::fs::create_dir_all(&cfg.video_dir)?;
     let (desc, enc_note) = pipeline_desc(node, &source, enc_w, enc_h, cfg, &path);
-    if std::env::var_os("MONOCLE_DEBUG").is_some() {
+    if std::env::var_os("PARSNIP_DEBUG").is_some() {
         eprintln!("parsnip: pipeline: {desc}");
     }
     let pipeline = gst::parse::launch(&desc)?.downcast::<gst::Pipeline>().map_err(|_| "not a pipeline")?;

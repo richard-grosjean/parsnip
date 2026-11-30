@@ -171,11 +171,7 @@ fn parse_bool(v: &str) -> Option<bool> {
 impl Config {
     pub fn load() -> Config {
         let mut c = Config::default();
-        // fall back to the pre-rename locations (snip-kde, monocle)
-        let Ok(text) = fs::read_to_string(config_path())
-            .or_else(|_| fs::read_to_string(config_home().join("snip-kde/config")))
-            .or_else(|_| fs::read_to_string(config_home().join("monocle/config")))
-        else {
+        let Ok(text) = fs::read_to_string(config_path()) else {
             return c;
         };
         for line in text.lines() {

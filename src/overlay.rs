@@ -179,7 +179,7 @@ pub fn run(app: &mut App, queue: &mut EventQueue<App>, mode: Mode, cfg: Config, 
         cfg,
         cfg_dirty: false,
         views,
-        dim_buf: app.pixel(0.0, 0.0, 0.0, if std::env::var_os("MONOCLE_TEST_NODIM").is_some() { 0.0 } else { 0.45 }),
+        dim_buf: app.pixel(0.0, 0.0, 0.0, if std::env::var_os("PARSNIP_TEST_NODIM").is_some() { 0.0 } else { 0.45 }),
         border_buf: app.pixel(61.0 / 255.0, 174.0 / 255.0, 233.0 / 255.0, 1.0),
         text: None,
         text_job: Some(text_job),
@@ -230,8 +230,8 @@ pub fn run(app: &mut App, queue: &mut EventQueue<App>, mode: Mode, cfg: Config, 
         if let Some(o) = app.ui.as_ref().unwrap().outcome {
             break Ok(o);
         }
-        // test hook: MONOCLE_TEST_SEL="x,y,w,h" (global logical) auto-accepts once mapped
-        if let Some(v) = std::env::var_os("MONOCLE_TEST_SEL") {
+        // test hook: PARSNIP_TEST_SEL="x,y,w,h" (global logical) auto-accepts once mapped
+        if let Some(v) = std::env::var_os("PARSNIP_TEST_SEL") {
             let ui = app.ui.as_mut().unwrap();
             if ui.views.iter().all(|v| v.configured && v.bg.is_some()) {
                 let n: Vec<f64> = v.to_string_lossy().split(',').filter_map(|x| x.trim().parse().ok()).collect();

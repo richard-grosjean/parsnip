@@ -133,13 +133,13 @@ pub fn runtime_dir() -> PathBuf {
 
 static T0: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
 
-/// Call once at startup; `mark` then prints elapsed ms when MONOCLE_TIMING is set.
+/// Call once at startup; `mark` then prints elapsed ms when PARSNIP_TIMING is set.
 pub fn t0() {
     T0.get_or_init(std::time::Instant::now);
 }
 
 pub fn mark(what: &str) {
-    if std::env::var_os("MONOCLE_TIMING").is_some() {
+    if std::env::var_os("PARSNIP_TIMING").is_some() {
         let t = T0.get_or_init(std::time::Instant::now).elapsed();
         eprintln!("[{:7.2} ms] {what}", t.as_secs_f64() * 1000.0);
     }
