@@ -3,7 +3,7 @@
 # Formerly "monocle", renamed: that name belongs to an unrelated BGP tool on the AUR,
 # and AUR helpers "upgraded" this package to it.
 pkgname=snip-kde
-pkgver=0.1.0.r6.c3f3700
+pkgver=0.1.0.r8.bb8a7c3
 pkgrel=1
 pkgdesc="Pixel-exact screenshots and hardware-encoded screen recording for KDE Plasma (Wayland)"
 arch=('x86_64')
