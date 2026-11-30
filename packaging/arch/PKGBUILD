@@ -3,7 +3,7 @@
 # Formerly "monocle" (renamed: an unrelated AUR BGP tool has that name, and AUR
 # helpers "upgraded" this package to it), then briefly "snip-kde".
 pkgname=parsnip
-pkgver=0.1.0.r8.bb8a7c3
+pkgver=0.1.0.r10.a959133
 pkgrel=1
 pkgdesc="Pixel-exact screenshots and hardware-encoded screen recording for KDE Plasma (Wayland)"
 arch=('x86_64')
