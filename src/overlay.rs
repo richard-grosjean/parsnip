@@ -551,7 +551,18 @@ fn render_views(app: &App, ui: &mut Ui) {
     }
 }
 
+/// Size factor for toolbar, menu and label, on top of the per-monitor scale.
+/// Metrics below are written for a 13 px toolbar font; this makes it 16 px (12 pt).
+const UI: f32 = 16.0 / 13.0;
+
+/// Panel size in logical px.
 fn measure(text: &Text, items: &[Item], font: f32, height: i32, pad: f32) -> (i32, i32) {
+    let (w, h) = measure_units(text, items, font, height, pad);
+    ((w * UI).ceil() as i32, (h * UI).ceil() as i32)
+}
+
+/// Panel size in unscaled design units.
+fn measure_units(text: &Text, items: &[Item], font: f32, height: i32, pad: f32) -> (f32, f32) {
     let mut w = 6.0;
     for it in items {
         w += match it {
@@ -559,7 +570,7 @@ fn measure(text: &Text, items: &[Item], font: f32, height: i32, pad: f32) -> (i3
             Item::Sep => 9.0,
         };
     }
-    ((w + 6.0).ceil() as i32, height)
+    (w + 6.0, height as f32)
 }
 
 fn hide_panel(p: &mut Panel) {
@@ -604,8 +615,12 @@ fn draw_panel(
         }
         return;
     }
-    let s = scale as f32;
     let (dw, dh) = ((lw as f64 * scale).round() as i32, (lh as f64 * scale).round() as i32);
+    // drawing works in design units; s maps them to device px, u to logical px
+    let (uw, uh) = measure_units(text, items, font, height, pad);
+    let s = dw as f32 / uw;
+    let u = lw as f32 / uw;
+    let lh = uh;
     p.bufs.retain(|b| b.w == dw && b.h == dh);
     let idx = match p.bufs.iter().position(|b| !b.busy.load(std::sync::atomic::Ordering::Acquire)) {
         Some(i) => i,
@@ -633,13 +648,13 @@ fn draw_panel(
     for it in items {
         match it {
             Item::Sep => {
-                cv.round_rect((x + 4.0) * s, 9.0 * s, 1.0 * s, (lh as f32 - 18.0) * s, 0.0, rgba(255, 255, 255, 50));
+                cv.round_rect((x + 4.0) * s, 9.0 * s, 1.0 * s, (lh - 18.0) * s, 0.0, rgba(255, 255, 255, 50));
                 x += 9.0;
             }
             Item::B(b, label) => {
                 let extra = if *b == Btn::Record { 14.0 } else { 0.0 };
                 let bw = text.width(label, font) + pad * 2.0 + extra;
-                let (by, bh) = (4.0, lh as f32 - 8.0);
+                let (by, bh) = (4.0, lh - 8.0);
                 if primary == Some(*b) {
                     let a = if hover == Some(*b) { 255 } else { 220 };
                     cv.round_rect(x * s, by * s, bw * s, bh * s, 5.0 * s, rgba(61, 174, 233, a));
@@ -648,11 +663,11 @@ fn draw_panel(
                 }
                 let mut tx = x + pad;
                 if *b == Btn::Record {
-                    cv.circle((tx + 4.5) * s, lh as f32 / 2.0 * s, 4.5 * s, rgba(237, 21, 21, 255));
+                    cv.circle((tx + 4.5) * s, lh / 2.0 * s, 4.5 * s, rgba(237, 21, 21, 255));
                     tx += extra;
                 }
-                text.draw(&mut cv, label, tx * s, lh as f32 / 2.0 * s, font * s, white);
-                p.buttons.push((*b, RectF { x: x as f64, y: by as f64, w: bw as f64, h: bh as f64 }));
+                text.draw(&mut cv, label, tx * s, lh / 2.0 * s, font * s, white);
+                p.buttons.push((*b, RectF { x: (x * u) as f64, y: (by * u) as f64, w: (bw * u) as f64, h: (bh * u) as f64 }));
                 x += bw;
             }
         }
@@ -660,7 +675,7 @@ fn draw_panel(
     buf.busy.store(true, std::sync::atomic::Ordering::Release);
     p.sub.surf.attach(Some(&buf.buf), 0, 0);
     p.sub.surf.damage_buffer(0, 0, dw, dh);
-    p.sub.vp.set_destination(lw, lh);
+    p.sub.vp.set_destination(rect[2], rect[3]);
     p.sub.sub.set_position(pos[0], pos[1]);
     p.sub.surf.commit();
     p.rect = Some(rect);
