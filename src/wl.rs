@@ -172,7 +172,7 @@ impl App {
             surf.set_input_region(Some(&r));
             r.destroy();
         }
-        Sub { surf, sub, vp, cur: None }
+        Sub { surf, sub, vp, cur: None, buf: None }
     }
 }
 
@@ -192,25 +192,32 @@ pub struct Sub {
     pub sub: WlSubsurface,
     pub vp: WpViewport,
     pub cur: Option<[i32; 4]>,
+    /// buffer currently attached
+    pub buf: Option<WlBuffer>,
 }
 
 impl Sub {
     /// Show `buf` at logical rect `r` (or hide when None). Parent commit applies it.
     pub fn set(&mut self, r: Option<[i32; 4]>, buf: &WlBuffer) {
         let r = r.filter(|r| r[2] > 0 && r[3] > 0);
-        if self.cur == r {
+        let same_buf = self.buf.as_ref() == Some(buf);
+        if self.cur == r && (r.is_none() || same_buf) {
             return;
         }
         match r {
             Some(r) => {
-                if self.cur.is_none() {
+                if self.cur.is_none() || !same_buf {
                     self.surf.attach(Some(buf), 0, 0);
                     self.surf.damage_buffer(0, 0, i32::MAX, i32::MAX);
+                    self.buf = Some(buf.clone());
                 }
                 self.sub.set_position(r[0], r[1]);
                 self.vp.set_destination(r[2], r[3]);
             }
-            None => self.surf.attach(None, 0, 0),
+            None => {
+                self.surf.attach(None, 0, 0);
+                self.buf = None;
+            }
         }
         self.surf.commit();
         self.cur = r;

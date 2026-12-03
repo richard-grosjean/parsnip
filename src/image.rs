@@ -94,9 +94,33 @@ pub struct Src<'a> {
     pub shot: &'a Shot,
 }
 
+/// An owned BGRA image (used when the result needs drawing on, or is composed).
+pub struct Img {
+    pub w: u32,
+    pub h: u32,
+    pub px: Vec<u8>,
+}
+
+impl Img {
+    pub fn png(&self) -> Res<Vec<u8>> {
+        let stride = self.w as usize * 4;
+        encode_png(self.w, self.h, |y| &self.px[y as usize * stride..][..stride])
+    }
+}
+
+pub fn crop_img(shot: &Shot, r: RectI) -> Img {
+    let (x, len) = ((r.x * 4) as usize, (r.w * 4) as usize);
+    let mut px = Vec::with_capacity(len * r.h as usize);
+    for y in 0..r.h {
+        let s = ((r.y + y) * shot.stride) as usize + x;
+        px.extend_from_slice(&shot.map[s..s + len]);
+    }
+    Img { w: r.w, h: r.h, px }
+}
+
 /// Compose a selection that spans screens with different scales, at `scale`
 /// (the largest involved), bilinear-resampling only the screens that need it.
-pub fn png_compose(sel: RectF, srcs: &[Src], scale: f64) -> Res<Vec<u8>> {
+pub fn compose_img(sel: RectF, srcs: &[Src], scale: f64) -> Img {
     let w = (sel.w * scale).round().max(1.0) as u32;
     let h = (sel.h * scale).round().max(1.0) as u32;
     let mut buf = vec![0u8; (w * h * 4) as usize];
@@ -117,8 +141,7 @@ pub fn png_compose(sel: RectF, srcs: &[Src], scale: f64) -> Res<Vec<u8>> {
             px.copy_from_slice(&sample(s.shot, fx, fy));
         }
     }
-    let stride = w as usize * 4;
-    encode_png(w, h, |y| &buf[y as usize * stride..][..stride])
+    Img { w, h, px: buf }
 }
 
 fn sample(shot: &Shot, fx: f64, fy: f64) -> [u8; 4] {

@@ -16,7 +16,6 @@ depends=(
   'gst-plugin-pipewire'   # pipewiresrc
   'wl-clipboard'          # wl-copy
 )
-optdepends=('spectacle: Annotate button (spectacle -E)')
 makedepends=('cargo' 'git')
 options=('!lto' '!debug')
 source=("$pkgname::git+file://$(cd "$startdir/../.." && pwd)")

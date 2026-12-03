@@ -10,7 +10,8 @@ mod wl;
 use std::time::Duration;
 
 use config::Config;
-use image::{png_compose, png_crop, png_full, to_device, RectF, Src};
+use draw::{composite_over, paint_strokes, Canvas, Stroke};
+use image::{compose_img, crop_img, png_crop, png_full, to_device, Img, RectF, Src};
 use kwin::{capture, Shot, Target};
 use overlay::{Mode, Outcome};
 use util::Res;
@@ -100,9 +101,9 @@ fn real_main() -> Res<()> {
                 return Ok(());
             }
             let (mut app, mut queue) = wl::connect()?;
-            let (out, cfg) = overlay::run(&mut app, &mut queue, Mode::Record, cfg, None)?;
+            let (out, cfg, _) = overlay::run(&mut app, &mut queue, Mode::Record, cfg, None)?;
             match out {
-                Outcome::Record(sel) | Outcome::Accept(sel) | Outcome::Copy(sel) | Outcome::Save(sel) | Outcome::Edit(sel) => {
+                Outcome::Record(sel) | Outcome::Accept(sel) | Outcome::Copy(sel) | Outcome::Save(sel) => {
                     settle();
                     record::run(&mut app, &mut queue, sel, &cfg)
                 }
@@ -156,9 +157,8 @@ fn region(cfg: Config) -> Res<()> {
     }
     drop(tx);
     let mut slots: Vec<Option<Shot>> = Vec::new();
-    let (out, cfg) = overlay::run(&mut app, &mut queue, Mode::Shot, cfg, Some((rx, &mut slots)))?;
+    let (out, cfg, ink) = overlay::run(&mut app, &mut queue, Mode::Shot, cfg, Some((rx, &mut slots)))?;
     let shots: Vec<Shot> = slots.into_iter().map(|s| s.ok_or_else(|| "missing capture".into())).collect::<Res<_>>()?;
-    let mut edit = false;
     let (sel, save, copy) = match out {
         Outcome::Cancel => return Ok(()),
         Outcome::Record(sel) => {
@@ -169,36 +169,31 @@ fn region(cfg: Config) -> Res<()> {
         Outcome::Accept(sel) => (sel, cfg.save, cfg.copy || !cfg.save),
         Outcome::Copy(sel) => (sel, false, true),
         Outcome::Save(sel) => (sel, true, false),
-        Outcome::Edit(sel) => {
-            edit = true;
-            (sel, true, false)
-        }
     };
     util::mark("overlay closed");
-    let png = crop(&app, &shots, sel)?;
+    let png = crop(&app, &shots, sel, &ink)?;
     util::mark("cropped + png encoded");
     drop(shots);
     drop(app);
-    if edit {
-        let p = util::unique_path(&cfg.save_dir, "Screenshot", "png");
-        util::write_file(&p, &png)?;
-        println!("{}", p.display());
-        // Spectacle's annotation editor; parsnip stays lean and leaves drawing to it
-        std::process::Command::new("spectacle").arg("-E").arg(&p).spawn().map_err(|e| format!("cannot launch spectacle -E: {e}"))?;
-        return Ok(());
-    }
     deliver(&cfg, &png, save, copy)
 }
 
-fn crop(app: &wl::App, shots: &[Shot], sel: RectF) -> Res<Vec<u8>> {
+fn crop(app: &wl::App, shots: &[Shot], sel: RectF, ink: &[Stroke]) -> Res<Vec<u8>> {
     let hits: Vec<usize> = (0..app.outputs.len()).filter(|&i| app.outputs[i].geom.intersect(&sel).is_some()).collect();
     match hits.as_slice() {
         [] => Err("empty selection".into()),
         [i] => {
             let o = &app.outputs[*i];
             let sh = &shots[*i];
+            let s = o.scale();
             let local = RectF { x: sel.x - o.geom.x, y: sel.y - o.geom.y, ..sel };
-            png_crop(sh, to_device(local, o.scale(), sh.width, sh.height))
+            let r = to_device(local, s, sh.width, sh.height);
+            if ink.is_empty() {
+                return png_crop(sh, r); // no copy needed
+            }
+            let mut img = crop_img(sh, r);
+            burn_ink(&mut img, ink, (o.geom.x + r.x as f64 / s, o.geom.y + r.y as f64 / s), s);
+            img.png()
         }
         many => {
             let srcs: Vec<Src> = many
@@ -206,9 +201,21 @@ fn crop(app: &wl::App, shots: &[Shot], sel: RectF) -> Res<Vec<u8>> {
                 .map(|&i| Src { geom: app.outputs[i].geom, scale: app.outputs[i].scale(), shot: &shots[i] })
                 .collect();
             let scale = srcs.iter().map(|s| s.scale).fold(1.0, f64::max);
-            png_compose(sel, &srcs, scale)
+            let mut img = compose_img(sel, &srcs, scale);
+            burn_ink(&mut img, ink, (sel.x, sel.y), scale);
+            img.png()
         }
     }
+}
+
+/// Draw annotation strokes onto the result; image pixel = (global - origin) * k.
+fn burn_ink(img: &mut Img, ink: &[Stroke], origin: (f64, f64), k: f64) {
+    if ink.is_empty() {
+        return;
+    }
+    let mut layer = vec![0u8; img.px.len()];
+    paint_strokes(&mut Canvas { buf: &mut layer, w: img.w as i32, h: img.h as i32 }, ink, origin, k);
+    composite_over(&mut img.px, &layer);
 }
 
 fn single(cfg: &Config, target: Target) -> Res<()> {
